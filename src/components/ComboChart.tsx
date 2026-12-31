@@ -1001,6 +1001,9 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             />
             {showLegend ? (
               <RechartsLegend
+                // recharts 3 sorts legend items by name by default; keep the order
+                // of `categories`
+                itemSorter={null}
                 verticalAlign="top"
                 height={legendHeight}
                 content={({ payload }) =>
@@ -1064,6 +1067,9 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                     fill="transparent"
                     legendType="none"
                     tooltipType="none"
+                    // recharts 3 draws the default active dot of this line on top of
+                    // the visible one, where it swallows the click
+                    activeDot={false}
                     strokeWidth={12}
                     connectNulls={mergedLineSeries.connectNulls}
                     onClick={(props: any, event) => {
