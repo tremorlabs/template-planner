@@ -108,7 +108,7 @@ const LegendItem = ({
     <li
       className={cx(
         // base
-        "group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 transition",
+        "group inline-flex flex-nowrap items-center gap-1.5 rounded-sm px-2 py-1 whitespace-nowrap transition",
         hasOnValueChange
           ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
           : "cursor-default",
@@ -120,7 +120,7 @@ const LegendItem = ({
     >
       <span
         className={cx(
-          { "size-2 rounded-sm": chartType === "bar" },
+          { "size-2 rounded-xs": chartType === "bar" },
           {
             "h-[3px] w-3.5 shrink-0 rounded-full": chartType === "line",
           },
@@ -133,7 +133,7 @@ const LegendItem = ({
       <p
         className={cx(
           // base
-          "truncate whitespace-nowrap text-xs",
+          "truncate text-xs whitespace-nowrap",
           // text color
           "text-gray-700 dark:text-gray-300",
           hasOnValueChange &&
@@ -181,7 +181,7 @@ const ScrollButton = ({ icon, onClick, disabled }: ScrollButtonProps) => {
       type="button"
       className={cx(
         // base
-        "group inline-flex size-5 items-center truncate rounded transition",
+        "group inline-flex size-5 items-center truncate rounded-sm transition",
         disabled
           ? "cursor-not-allowed text-gray-400 dark:text-gray-600"
           : "cursor-pointer text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50",
@@ -327,7 +327,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
           "flex h-full",
           enableLegendSlider
             ? hasScroll?.right || hasScroll?.left
-              ? "snap-mandatory items-center overflow-auto pl-4 pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ? "snap-mandatory scrollbar-none items-center overflow-auto pr-12 pl-4 [&::-webkit-scrollbar]:hidden"
               : ""
             : "flex-wrap",
         )}
@@ -352,7 +352,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
           <div
             className={cx(
               // base
-              "absolute bottom-0 right-0 top-0 flex h-full items-center justify-center pr-1",
+              "absolute top-0 right-0 bottom-0 flex h-full items-center justify-center pr-1",
               // background color
               "bg-white dark:bg-gray-950",
             )}
@@ -507,7 +507,7 @@ const ChartTooltip = ({
                     <span
                       aria-hidden="true"
                       className={cx(
-                        { "size-2 rounded-sm": chartType === "bar" },
+                        { "size-2 rounded-xs": chartType === "bar" },
                         {
                           "h-[3px] w-3.5 shrink-0 rounded-full":
                             chartType === "line",
@@ -523,7 +523,7 @@ const ChartTooltip = ({
                   <p
                     className={cx(
                       // base
-                      "whitespace-nowrap text-right",
+                      "text-right whitespace-nowrap",
                       // text color
                       "text-gray-700 dark:text-gray-300",
                     )}
@@ -534,7 +534,7 @@ const ChartTooltip = ({
                 <p
                   className={cx(
                     // base
-                    "whitespace-nowrap text-right font-medium tabular-nums",
+                    "text-right font-medium whitespace-nowrap tabular-nums",
                     // text color
                     "text-gray-900 dark:text-gray-50",
                   )}
@@ -699,7 +699,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
     const hasOnValueChange = !!onValueChange
     const stacked = barSeries.type === "stacked"
 
-    function onBarClick(data: any, _: any, event: React.MouseEvent) {
+    function onBarClick(data: any, dataKey: string, event: React.MouseEvent) {
       event.stopPropagation()
       if (!onValueChange) return
       if (deepEqual(activeBar, { ...data.payload, value: data.value })) {
@@ -707,14 +707,14 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
         setActiveBar(undefined)
         onValueChange?.(null)
       } else {
-        setActiveLegend(data.tooltipPayload?.[0]?.dataKey)
+        setActiveLegend(dataKey)
         setActiveBar({
           ...data.payload,
           value: data.value,
         })
         onValueChange?.({
           eventType: "bar",
-          categoryClicked: data.tooltipPayload?.[0]?.dataKey,
+          categoryClicked: dataKey,
           ...data.payload,
         })
       }
@@ -785,6 +785,10 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
         <ResponsiveContainer>
           <RechartsComposedChart
             data={data}
+            // recharts 3 enables its keyboard layer by default: focusing the
+            // chart, for example by clicking a legend item, opens the tooltip on
+            // the first data point. Keep the recharts 2 behaviour.
+            accessibilityLayer={false}
             onClick={
               hasOnValueChange && (activeLegend || activeBar || activeDot)
                 ? () => {
@@ -806,14 +810,19 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             {showGridLines ? (
               <CartesianGrid
                 className={cx("stroke-gray-200 stroke-1 dark:stroke-gray-800")}
+                // recharts 3 takes the grid lines from the y axis with this id
+                yAxisId={enableBiaxial ? "left" : undefined}
                 horizontal={true}
                 vertical={false}
               />
             ) : null}
             <XAxis
               hide={!showXAxis}
+              // recharts 3 renders tick labels outside the axis group, so the
+              // text classes have to be set on the ticks as well
               tick={{
                 transform: "translate(0, 6)",
+                className: "text-xs fill-gray-500 dark:fill-gray-500",
               }}
               fill=""
               stroke=""
@@ -840,6 +849,9 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             >
               {xAxisLabel && (
                 <Label
+                  // recharts 3 applies its default fill as an inline style, which
+                  // overrides the fill classes unless the prop is emptied
+                  fill=""
                   position="insideBottom"
                   offset={-20}
                   className="fill-gray-800 text-sm font-medium dark:fill-gray-200"
@@ -864,6 +876,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               )}
               tick={{
                 transform: "translate(-3, 0)",
+                className: "text-xs fill-gray-500 dark:fill-gray-500",
               }}
               type="number"
               domain={barYAxisDomain as AxisDomain}
@@ -872,6 +885,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             >
               {mergedBarSeries.yAxisLabel && (
                 <Label
+                  fill=""
                   position="insideLeft"
                   style={{ textAnchor: "middle" }}
                   angle={-90}
@@ -901,6 +915,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 )}
                 tick={{
                   transform: "translate(3, 0)",
+                  className: "text-xs fill-gray-500 dark:fill-gray-500",
                 }}
                 type="number"
                 domain={lineYAxisDomain as AxisDomain}
@@ -909,6 +924,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               >
                 {mergedLineSeries.yAxisLabel && (
                   <Label
+                    fill=""
                     position="insideRight"
                     style={{ textAnchor: "middle" }}
                     angle={-90}
@@ -930,7 +946,11 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               position={{
                 y: 0,
               }}
-              content={({ active, payload, label }) => {
+              content={({ active, payload, label: rawLabel }) => {
+                // recharts 3 types the label as string | number | undefined and
+                // passes none while the tooltip is inactive (recharts 2 kept the
+                // last one), so fall back to the previous label
+                const label = (rawLabel ?? prevLabelRef.current) as string
                 const cleanPayload: TooltipProps["payload"] = payload
                   ? payload.map((item: any) => ({
                       category: item.dataKey,
@@ -1022,7 +1042,11 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 shape={(props: any) =>
                   renderShape(props, activeBar, activeLegend)
                 }
-                onClick={onBarClick}
+                // recharts 3 no longer passes `tooltipPayload` to the click
+                // handler, so the clicked category is bound here
+                onClick={(data: any, _: number, event: React.MouseEvent) =>
+                  onBarClick(data, category, event)
+                }
               />
             ))}
             {/* hidden lines to increase clickable target area */}

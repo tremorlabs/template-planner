@@ -107,7 +107,7 @@ const LegendItem = ({
     <li
       className={cx(
         // base
-        "group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 transition",
+        "group inline-flex flex-nowrap items-center gap-1.5 rounded-sm px-2 py-1 whitespace-nowrap transition",
         hasOnValueChange
           ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
           : "cursor-default",
@@ -119,7 +119,7 @@ const LegendItem = ({
     >
       <span
         className={cx(
-          "size-2 shrink-0 rounded-sm",
+          "size-2 shrink-0 rounded-xs",
           getColorClassName(color, "bg"),
           activeLegend && activeLegend !== name ? "opacity-40" : "opacity-100",
         )}
@@ -128,7 +128,7 @@ const LegendItem = ({
       <p
         className={cx(
           // base
-          "truncate whitespace-nowrap text-xs",
+          "truncate text-xs whitespace-nowrap",
           // text color
           "text-gray-700 dark:text-gray-300",
           hasOnValueChange &&
@@ -176,7 +176,7 @@ const ScrollButton = ({ icon, onClick, disabled }: ScrollButtonProps) => {
       type="button"
       className={cx(
         // base
-        "group inline-flex size-5 items-center truncate rounded transition",
+        "group inline-flex size-5 items-center truncate rounded-sm transition",
         disabled
           ? "cursor-not-allowed text-gray-400 dark:text-gray-600"
           : "cursor-pointer text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50",
@@ -321,7 +321,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
           "flex h-full",
           enableLegendSlider
             ? hasScroll?.right || hasScroll?.left
-              ? "snap-mandatory items-center overflow-auto pl-4 pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ? "snap-mandatory scrollbar-none items-center overflow-auto pr-12 pl-4 [&::-webkit-scrollbar]:hidden"
               : ""
             : "flex-wrap",
         )}
@@ -341,7 +341,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
           <div
             className={cx(
               // base
-              "absolute bottom-0 right-0 top-0 flex h-full items-center justify-center pr-1",
+              "absolute top-0 right-0 bottom-0 flex h-full items-center justify-center pr-1",
               // background color
               "bg-white dark:bg-gray-950",
             )}
@@ -480,14 +480,14 @@ const ChartTooltip = ({
                 <span
                   aria-hidden="true"
                   className={cx(
-                    "size-2 shrink-0 rounded-sm",
+                    "size-2 shrink-0 rounded-xs",
                     getColorClassName(color, "bg"),
                   )}
                 />
                 <p
                   className={cx(
                     // base
-                    "whitespace-nowrap text-right",
+                    "text-right whitespace-nowrap",
                     // text color
                     "text-gray-700 dark:text-gray-300",
                   )}
@@ -498,7 +498,7 @@ const ChartTooltip = ({
               <p
                 className={cx(
                   // base
-                  "whitespace-nowrap text-right font-medium tabular-nums",
+                  "text-right font-medium whitespace-nowrap tabular-nums",
                   // text color
                   "text-gray-900 dark:text-gray-50",
                 )}
@@ -609,7 +609,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       return `${(value * 100).toFixed(0)}%`
     }
 
-    function onBarClick(data: any, _: any, event: React.MouseEvent) {
+    function onBarClick(data: any, dataKey: string, event: React.MouseEvent) {
       event.stopPropagation()
       if (!onValueChange) return
       if (deepEqual(activeBar, { ...data.payload, value: data.value })) {
@@ -617,14 +617,14 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
         setActiveBar(undefined)
         onValueChange?.(null)
       } else {
-        setActiveLegend(data.tooltipPayload?.[0]?.dataKey)
+        setActiveLegend(dataKey)
         setActiveBar({
           ...data.payload,
           value: data.value,
         })
         onValueChange?.({
           eventType: "bar",
-          categoryClicked: data.tooltipPayload?.[0]?.dataKey,
+          categoryClicked: dataKey,
           ...data.payload,
         })
       }
@@ -655,6 +655,10 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
         <ResponsiveContainer>
           <RechartsBarChart
             data={data}
+            // recharts 3 enables its keyboard layer by default: focusing the
+            // chart, for example by clicking a legend item, opens the tooltip on
+            // the first data point. Keep the recharts 2 behaviour.
+            accessibilityLayer={false}
             onClick={
               hasOnValueChange && (activeLegend || activeBar)
                 ? () => {
@@ -683,9 +687,12 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             ) : null}
             <XAxis
               hide={!showXAxis}
+              // recharts 3 renders tick labels outside the axis group, so the
+              // text classes have to be set on the ticks as well
               tick={{
                 transform:
                   layout !== "vertical" ? "translate(0, 6)" : undefined,
+                className: "text-xs fill-gray-500 dark:fill-gray-500",
               }}
               fill=""
               stroke=""
@@ -721,6 +728,9 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             >
               {xAxisLabel && (
                 <Label
+                  // recharts 3 applies its default fill as an inline style, which
+                  // overrides the fill classes unless the prop is emptied
+                  fill=""
                   position="insideBottom"
                   offset={-20}
                   className="fill-gray-800 text-sm font-medium dark:fill-gray-200"
@@ -747,6 +757,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   layout !== "vertical"
                     ? "translate(-3, 0)"
                     : "translate(0, 0)",
+                className: "text-xs fill-gray-500 dark:fill-gray-500",
               }}
               {...(layout !== "vertical"
                 ? {
@@ -767,6 +778,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             >
               {yAxisLabel && (
                 <Label
+                  fill=""
                   position="insideLeft"
                   style={{ textAnchor: "middle" }}
                   angle={-90}
@@ -781,13 +793,18 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               wrapperStyle={{ outline: "none" }}
               isAnimationActive={true}
               animationDuration={100}
-              cursor={{ fill: "#d1d5db", opacity: "0.15" }}
+              // recharts 3 draws a stroke around the cursor unless it is unset
+              cursor={{ fill: "#d1d5db", opacity: "0.15", stroke: "none" }}
               offset={20}
               position={{
                 y: layout === "horizontal" ? 0 : undefined,
                 x: layout === "horizontal" ? undefined : yAxisWidth + 20,
               }}
-              content={({ active, payload, label }) => {
+              content={({ active, payload, label: rawLabel }) => {
+                // recharts 3 types the label as string | number | undefined and
+                // passes none while the tooltip is inactive (recharts 2 kept the
+                // last one), so fall back to the previous label
+                const label = (rawLabel ?? prevLabelRef.current) as string
                 const cleanPayload: TooltipProps["payload"] = payload
                   ? payload.map((item: any) => ({
                       category: item.dataKey,
@@ -869,7 +886,11 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 shape={(props: any) =>
                   renderShape(props, activeBar, activeLegend, layout)
                 }
-                onClick={onBarClick}
+                // recharts 3 no longer passes `tooltipPayload` to the click
+                // handler, so the clicked category is bound here
+                onClick={(data: any, _: number, event: React.MouseEvent) =>
+                  onBarClick(data, category, event)
+                }
               />
             ))}
           </RechartsBarChart>

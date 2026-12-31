@@ -60,8 +60,11 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
+      {/* The built-in 404 page of Next.js styles `body` outside of a cascade
+          layer, which beats Tailwind v4's layered utilities. The important
+          flag keeps the dark background there, as it was with Tailwind v3. */}
       <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-white-50 h-full antialiased dark:bg-gray-950`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-white-50 h-full antialiased dark:bg-gray-950!`}
       >
         <ThemeProvider
           defaultTheme="system"
