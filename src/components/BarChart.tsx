@@ -848,6 +848,9 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             />
             {showLegend ? (
               <RechartsLegend
+                // recharts 3 sorts legend items by name by default; keep the order
+                // of `categories`
+                itemSorter={null}
                 verticalAlign="top"
                 height={legendHeight}
                 content={({ payload }) =>
